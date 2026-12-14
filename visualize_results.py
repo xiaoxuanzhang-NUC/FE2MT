@@ -117,11 +117,13 @@ def predict_scene(
     num_workers: int,
     device: torch.device,
 ) -> np.ndarray:
-    """Predict all labeled pixels and reconstruct a classification map."""
+    """Predict all pixels and reconstruct a classification map."""
+    # The dataset indexes positive entries only. Keep the true labels for display.
+    full_scene_mask = np.ones_like(gt, dtype=np.int64)
     dataset = HSILiDARDataset(
         hsi,
         lidar,
-        gt,
+        full_scene_mask,
         patch_size=patch_size,
         pad_mode=pad_mode,
     )
@@ -258,7 +260,7 @@ def save_result_figure(
         interpolation="nearest",
     )
     axes[2].set_title(
-        f"FE2MT (OA = {oa * 100:.2f}%)",
+        "FE2MT",
         fontsize=18,
         pad=10,
     )
