@@ -1,6 +1,6 @@
 # FE2MT
 
-## Frequency-Enhanced Embedding Multimodal Transformer for HSI–LiDAR Collaborative Classification
+## Frequency-Enhanced Embedding Multimodal Transformer for Collaborative Classification of Hyperspectral and LiDAR Data
 
 > **Paper Status:** Under Review
 
