@@ -13,7 +13,7 @@ Subsequently, a structured global multimodal Transformer encoder progressively i
 ## Framework
 
 <p align="center">
-  <img src="figures/framework.jpg" width="95%">
+  <img src="figures/Architecture.png" width="95%">
 </p>
 
 <p align="center">
@@ -66,10 +66,10 @@ pip install -r requirements.txt
 FE2MT/
 ├── data/
 ├── figures/
-│   ├── framework.jpg
-│   ├── houston_result.jpg
-│   ├── muufl_result.jpg
-│   └── trento_result.jpg
+│   ├── Architecture.png
+│   ├── houston_result.png
+│   ├── muufl_result.png
+│   └── trento_result.png
 ├── data_loader.py
 ├── fe2mt.py
 ├── train.py
@@ -127,7 +127,7 @@ The quantitative results are reported as the mean and standard deviation over 10
 ## Classification Maps
 
 <p align="center">
-  <img src="figures/houston_result.jpg" width="85%">
+  <img src="figures/houston_result.png" width="85%">
 </p>
 
 <p align="center">
@@ -135,7 +135,7 @@ The quantitative results are reported as the mean and standard deviation over 10
 </p>
 
 <p align="center">
-  <img src="figures/muufl_result.jpg" width="85%">
+  <img src="figures/muufl_result.png" width="85%">
 </p>
 
 <p align="center">
@@ -143,7 +143,7 @@ The quantitative results are reported as the mean and standard deviation over 10
 </p>
 
 <p align="center">
-  <img src="figures/trento_result.jpg" width="85%">
+  <img src="figures/trento_result.png" width="85%">
 </p>
 
 <p align="center">

@@ -66,7 +66,8 @@ def min_max_normalize(array: np.ndarray, eps: float = 1e-6) -> np.ndarray:
 
 def load_scene(
     dataset_root: Path,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    rgb_bands: list[int] | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Load and normalize HSI, LiDAR, and ground-truth data."""
     hsi_path = dataset_root / "hsi.mat"
     lidar_path = dataset_root / "lidar.mat"
@@ -80,10 +81,15 @@ def load_scene(
     hsi = ensure_hwc(load_mat_array(hsi_path, "HSI"), gt.shape, "HSI")
     lidar = ensure_hwc(load_mat_array(lidar_path, "LiDAR"), gt.shape, "LiDAR")
 
+    # Render the original bands before normalizing inputs for inference.
+    bands = DATASETS_RGB[dataset_root.name] if rgb_bands is None else rgb_bands
+    if len(bands) != 3 or any(b < 0 or b >= hsi.shape[-1] for b in bands):
+        raise ValueError(f"Expected three RGB indices in [0, {hsi.shape[-1] - 1}].")
+    rgb = to_uint8_rgb(make_false_color(hsi, bands))
     hsi = min_max_normalize(hsi)
     lidar = min_max_normalize(lidar)
 
-    return hsi, lidar, gt
+    return hsi, lidar, gt, rgb
 
 
 def find_best_run(results_path: Path) -> int:
@@ -153,39 +159,49 @@ def predict_scene(
     return prediction_map
 
 
-def make_pseudo_rgb(
-    hsi: np.ndarray,
-    bands: list[int] | None,
-) -> np.ndarray:
-    """Create a pseudo-RGB image from three HSI bands."""
-    num_bands = hsi.shape[-1]
+def to_uint8_rgb(x):
+    x = np.clip(x, 0.0, 1.0)
+    return (x * 255.0).round().astype(np.uint8)
 
-    if bands is None:
-        bands = [
-            round((num_bands - 1) * 0.75),
-            round((num_bands - 1) * 0.50),
-            round((num_bands - 1) * 0.25),
-        ]
 
-    if len(bands) != 3 or any(
-        band < 0 or band >= num_bands for band in bands
-    ):
-        raise ValueError(
-            f"RGB band indices must contain three values in [0, {num_bands - 1}]."
-        )
+DATASETS_RGB = {
+    "Houston2013": [58, 37, 15],
+    "MUUFL": [31, 20, 8],
+    "Trento": [25, 14, 4],
+}
 
-    rgb = hsi[..., bands].astype(np.float32, copy=True)
 
-    for channel in range(3):
-        values = rgb[..., channel]
-        low, high = np.percentile(values, [1, 99])
+def percentile_stretch(image, lower=2.0, upper=98.0):
+    image = np.asarray(image, dtype=np.float32)
 
-        if high > low:
-            values = (values - low) / (high - low)
+    low = float(np.percentile(image, lower))
+    high = float(np.percentile(image, upper))
 
-        rgb[..., channel] = np.clip(values, 0.0, 1.0)
+    if high <= low:
+        return np.zeros_like(image, dtype=np.float32)
 
-    return rgb
+    return np.clip(
+        (image - low) / (high - low),
+        0.0,
+        1.0,
+    )
+
+
+def make_false_color(hsi, bands, gamma=0.9):
+    channels = [
+        percentile_stretch(hsi[..., b])
+        for b in bands
+    ]
+
+    rgb = np.stack(
+        channels,
+        axis=-1,
+    )
+
+    return np.power(
+        np.clip(rgb, 0.0, 1.0),
+        gamma,
+    )
 
 
 def build_label_colormap(
@@ -213,31 +229,29 @@ def default_output_path(
 ) -> Path:
     """Return the README-compatible result image path."""
     filenames = {
-        "houston2013": "houston_result.jpg",
-        "muufl": "muufl_result.jpg",
-        "trento": "trento_result.jpg",
+        "houston2013": "houston_result.png",
+        "muufl": "muufl_result.png",
+        "trento": "trento_result.png",
     }
 
     filename = filenames.get(
         dataset_name.lower(),
-        f"{dataset_name.lower()}_result.jpg",
+        f"{dataset_name.lower()}_result.png",
     )
 
     return project_root / "figures" / filename
 
 
 def save_result_figure(
-    hsi: np.ndarray,
+    rgb: np.ndarray,
     gt: np.ndarray,
     prediction_map: np.ndarray,
     output_path: Path,
-    rgb_bands: list[int] | None,
     oa: float,
 ) -> None:
     """Save HSI, ground-truth, and FE2MT prediction maps."""
     num_classes = int(gt.max())
 
-    rgb = make_pseudo_rgb(hsi, rgb_bands)
     cmap, norm = build_label_colormap(num_classes)
 
     fig, axes = plt.subplots(1, 3, figsize=(15, 5))
@@ -276,7 +290,7 @@ def save_result_figure(
         output_path,
         dpi=300,
         bbox_inches="tight",
-        pil_kwargs={"quality": 95},
+        format="png",
     )
 
     plt.close(fig)
@@ -370,7 +384,7 @@ def visualize_dataset(
     model = FE2MT(**model_config).to(device)
     model.load_state_dict(checkpoint["model_state_dict"])
 
-    hsi, lidar, gt = load_scene(dataset_root)
+    hsi, lidar, gt, rgb = load_scene(dataset_root, args.rgb_bands)
 
     if hsi.shape[-1] != model_config["hsi_channels"]:
         raise ValueError(
@@ -414,11 +428,10 @@ def visualize_dataset(
     )
 
     save_result_figure(
-        hsi=hsi,
+        rgb=rgb,
         gt=gt,
         prediction_map=prediction_map,
         output_path=output_path,
-        rgb_bands=args.rgb_bands,
         oa=checkpoint["metrics"]["OA"],
     )
 
