@@ -130,7 +130,6 @@ class WaveletEmbedding(nn.Module):
             nn.BatchNorm2d(embed_dim),
         )
         self.fusion = nn.Sequential(
-            nn.Conv2d(embed_dim * 2, embed_dim, kernel_size=1, bias=False),
             nn.BatchNorm2d(embed_dim),
             nn.GELU(),
         )
@@ -145,7 +144,13 @@ class WaveletEmbedding(nn.Module):
 
         low_features = self.low_proj(low)
         high_features = self.high_proj(high)
-        x = self.fusion(torch.cat([low_features, high_features], dim=1))
+        # Reference cell on the downsampled db2 grid (4, 4 for 16x16 inputs).
+        row, col = height // 2, width // 2
+        center = low_features[:, :, row:row + 1, col:col + 1]
+        similarity = F.cosine_similarity(low_features, center, dim=1, eps=1e-6)
+        # Map [-1, 1] to [0, 1] so detail contributions never reverse sign.
+        weights = 0.5 * (similarity.clamp(-1.0, 1.0) + 1.0)
+        x = self.fusion(low_features + weights.unsqueeze(1) * high_features)
 
         x = F.interpolate(
             x,
