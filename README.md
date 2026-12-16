@@ -6,7 +6,9 @@
 
 FE2MT is a frequency-enhanced multimodal Transformer framework for collaborative classification of hyperspectral imagery (HSI) and LiDAR data. The framework jointly exploits local multidomain representations and global multimodal interactions to improve complementary feature learning across heterogeneous modalities.
 
-Specifically, FE2MT first constructs modality-specific spatial or spectral-spatial representations together with frequency-domain features extracted through wavelet decomposition. These complementary representations are adaptively integrated to form enhanced HSI and LiDAR token embeddings. Subsequently, a multimodal Transformer encoder progressively performs spatial self-attention enhancement, adaptive dual-modal feature alignment, spectral self-attention enhancement, and bidirectional cross-attention fusion. Finally, global CLS representations and target-pixel local tokens from both modalities are jointly utilized for classification.
+Specifically, FE2MT incorporates wavelet-based frequency information into modality-specific token representations. Center-guided frequency fusion (CGF2) adaptively modulates high-frequency details based on low-frequency feature similarity to the center location. Adaptive dual-domain feature fusion (AD2F2) then dynamically balances frequency-domain features and their corresponding spectral-spatial or spatial features through token-wise gating.
+
+Subsequently, a structured global multimodal Transformer encoder progressively integrates spatial self-attention enhancement (SpaSAE), adaptive dual-modal feature alignment (ADMFA), spectral self-attention enhancement (SpeSAE), and bidirectional cross-attention fusion (BCAF). Finally, a center-assisted classification strategy integrates classification (CLS) tokens with the corresponding center tokens of both modalities to jointly exploit global contextual and target-specific information.
 
 ## Framework
 
@@ -20,7 +22,7 @@ Specifically, FE2MT first constructs modality-specific spatial or spectral-spati
 
 ## Datasets
 
-Experiments are conducted on three widely used HSI--LiDAR datasets: Houston2013, MUUFL, and Trento.
+Experiments are conducted on three widely used HSI–LiDAR datasets: Houston2013, MUUFL, and Trento.
 
 The datasets should be organized as follows:
 
@@ -104,6 +106,8 @@ Experimental configuration:
 * Embedding dimension: 128
 * Transformer depth: 4
 * Number of attention heads: 8
+* Dropout rate: 0.1
+* Training epochs: 100
 * Batch size: 64
 * Optimizer: Adam
 * Learning rate: 1e-4
@@ -112,12 +116,12 @@ Experimental configuration:
 
 ## Results
 
-The quantitative results are reported as the mean and standard deviation over 10 independent runs.
+The quantitative results are reported as the mean and standard deviation over 10 independent runs with different random seeds.
 
 | Dataset     |       OA (%) |       AA (%) |    Kappa (%) |
 | ----------- | -----------: | -----------: | -----------: |
-| Houston2013 | 96.54 ± 0.66 | 96.99 ± 0.52 | 96.26 ± 0.71 |
-| MUUFL       | 89.67 ± 0.64 | 89.84 ± 0.48 | 86.49 ± 0.80 |
+| Houston2013 | 96.60 ± 0.52 | 97.07 ± 0.45 | 96.32 ± 0.57 |
+| MUUFL       | 89.70 ± 0.50 | 89.90 ± 0.49 | 86.54 ± 0.63 |
 | Trento      | 99.20 ± 0.37 | 98.71 ± 0.41 | 98.93 ± 0.49 |
 
 ## Classification Maps
